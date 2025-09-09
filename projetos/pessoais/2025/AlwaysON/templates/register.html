@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <title>AlwaysON</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --primary: #3B82F6;
+      --primary-dark: #2563EB;
+      --secondary: #0A0F2C;
+      --background: #111C44;
+      --white: #ffffff;
+      --border: #334155;
+    }
+
+    body {
+      background: var(--background);
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-container {
+      background: var(--white);
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(29,161,242,0.08);
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 400px;
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .brand-logo {
+      width: 120px;
+      margin-bottom: 1.5rem;
+    }
+
+    .brand-title {
+      font-size: 2.2rem;
+      font-weight: bold;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+      min-height: 3rem;
+    }
+
+    .fade-in {
+      animation: fade 1s ease;
+    }
+
+    @keyframes fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .brand-subtitle {
+      color: var(--secondary);
+      font-size: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .login-form input[type="text"],
+    .login-form input[type="email"],
+    .login-form input[type="password"] {
+      width: 100%;
+      padding: 0.75rem;
+      margin-bottom: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: var(--background);
+      color: var(--white);
+    }
+
+    .login-form input::placeholder {
+      color: #94A3B8;
+    }
+
+    .login-form button {
+      width: 100%;
+      padding: 0.75rem;
+      background: var(--primary);
+      color: var(--white);
+      border: none;
+      border-radius: 6px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .login-form button:hover {
+      background: var(--primary-dark);
+    }
+
+    .login-footer {
+      margin-top: 1.5rem;
+      font-size: 0.95rem;
+      color: var(--secondary);
+    }
+
+    .login-footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .login-footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="brand-logo">
+    
+    <div class="brand-subtitle" id ="dynamic-text">Cria a tua conta</div>
+    
+    <form class="login-form" method="post">
+      <input type="text" name="username" placeholder="Username" required autofocus>
+      <input type="email" name="email" placeholder="Email" required>
+      <input type="password" name="password" placeholder="Password" required>
+      <button type="submit">Registar</button>
+    </form>
+    
+    <div class="login-footer">
+      Já tens conta? <a href="/login">Faz login</a>
+    </div>
+  </div>
+
+  <script>
+    const texts = [
+      "Nunca mais perca uma chamada",
+      "Atenda chamadas 24 horas",
+      "Nunca mais se preocupe com o telefone"
+    ];
+
+    let i = 0;
+    const el = document.getElementById("dynamic-text");
+
+    setInterval(() => {
+      i = (i + 1) % texts.length;
+      el.classList.remove("fade-in");
+      void el.offsetWidth;
+      el.textContent = texts[i];
+      el.classList.add("fade-in");
+    }, 3000);
+  </script>
+</body>
+</html>

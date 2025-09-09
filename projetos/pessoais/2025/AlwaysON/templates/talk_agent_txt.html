@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlwaysON - Agente de Voz IA</title>
+  <style>
+    :root {
+      --primary: #3B82F6;
+      --primary-dark: #2563EB;
+      --text-dark: #0C2C4B;
+      --background: #ffffff;
+      --button-bg: linear-gradient(90deg, var(--primary) 0%, var(--primary-dark) 100%);
+      --button-bg-hover: linear-gradient(90deg, var(--primary-dark) 0%, var(--primary) 100%);
+      --grey: #6B7280;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--background);
+      font-family: 'Inter', sans-serif;
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding-top: 100px;
+    }
+
+    .button-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 15px;
+  gap: 10px;
+}
+
+    .call-controls {
+      text-align: center;
+    }
+
+    .btn-end {
+      background: #e11d48;
+      background: linear-gradient(90deg, #e11d48 0%, #be123c 100%);
+    }
+
+    .btn-end:hover {
+      background: linear-gradient(90deg, #be123c 0%, #e11d48 100%);
+    }
+
+        .sphere {
+      position: relative;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, var(--primary), var(--primary-dark) 80%);
+      margin: 40px auto;
+      box-shadow: 0 0 40px var(--primary), 0 0 0 8px #ddd inset;
+      overflow: hidden;
+    }
+
+
+    .sphere.thinking {
+      animation: pulse 1s infinite;
+      box-shadow: 0 0 60px var(--primary), 0 0 0 12px #ddd inset;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 40px var(--primary), 0 0 0 8px #ddd inset; }
+      50% { box-shadow: 0 0 80px var(--primary), 0 0 0 16px #ddd inset; }
+      100% { box-shadow: 0 0 40px var(--primary), 0 0 0 8px #ddd inset; }
+    }
+
+    #answer {
+      margin-top: 30px;
+      min-height: 40px;
+      font-size: 1.2em;
+      text-align: center;
+      color: var(--text-dark);
+    }
+
+    #text-input {
+      margin-top: 20px;
+      padding: 12px;
+      font-size: 1em;
+      width: 300px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      outline: none;
+      color: var(--text-dark);
+    }
+
+    .btn {
+      margin-top: 15px;
+      padding: 12px 28px;
+      font-size: 1em;
+      border: none;
+      border-radius: 24px;
+      background: var(--button-bg);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+      margin-right: 10px;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: var(--button-bg-hover);
+      transform: scale(1.05);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .description {
+      text-align: center;
+      margin-top: 20px;
+      max-width: 500px;
+      color: var(--grey);
+      font-size: 1rem;
+    }
+
+    .bars {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 4px;
+    }
+
+    .bar {
+      width: 6px;
+      height: 20px;
+      background: #fff;
+      opacity: 0.7;
+      border-radius: 3px;
+      transform-origin: bottom;
+      transform: scaleY(0.2);
+    }
+
+    @media (max-width: 500px) {
+      #text-input {
+        width: 90%;
+      }
+    }
+
+    .sphere.speaking .bar {
+  animation: bounce 0.6s infinite alternate;
+}
+
+.sphere.speaking .bar:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.sphere.speaking .bar:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.sphere.speaking .bar:nth-child(4) {
+  animation-delay: 0.3s;
+}
+.sphere.speaking .bar:nth-child(5) {
+  animation-delay: 0.4s;
+}
+
+@keyframes bounce {
+  from {
+    transform: scaleY(0.2);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+  </style>
+</head>
+<body>
+  {% include 'partials/navbar.html' %}
+  <button id="toggle-test" class="btn toggle-btn" style="position: absolute; top: 60px; right: 60px;" data-mode="prod">
+    Normal
+  </button>
+  <button id="toggle-audio-mode" class="btn toggle-btn" style="position: absolute; top: 190px; right: 60px;" data-mode="audio">
+    Audio
+  </button>
+  <!-- Script for toggle the prod/test selection -->
+  <script>
+    function setupToggleButton(btnId, options) {
+      const btn = document.getElementById(btnId);
+      function update() {
+        const mode = btn.dataset.mode;
+        const config = options[mode];
+        btn.textContent = config.text;
+        btn.style.background = config.background;
+        btn.style.boxShadow = config.boxShadow;
+      }
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.mode === options.first ? options.second : options.first;
+        btn.dataset.mode = nextMode;
+        update();
+      });
+      update();
+    }
+
+    setupToggleButton('toggle-test', {
+      first: 'prod',
+      second: 'test',
+      prod: {
+        text: 'Normal',
+        background: 'linear-gradient(90deg, #f59e42 0%, #f43f5e 100%)',
+        boxShadow: '0 0 8px #f43f5e'
+      },
+      test: {
+        text: 'Teste',
+        background: 'linear-gradient(90deg, #989898ff 0%, #a2a2a2ff 100%)',
+        boxShadow: '0 0 8px #686868ff'
+      }
+    });
+
+    setupToggleButton('toggle-audio-mode', {
+      first: 'audio',
+      second: 'texto',
+      audio: {
+        text: 'Audio',
+        background: 'linear-gradient(90deg, #989898ff 0%, #a2a2a2ff 100%)',
+        boxShadow: '0 0 8px #686868ff'
+      },
+      texto: {
+        text: 'Texto',
+        background: 'linear-gradient(90deg, #f59e42 0%, #f43f5e 100%)',
+        boxShadow: '0 0 8px #f43f5e'
+      }
+    });
+  </script>
+  <!-- sphere markup (unchanged) -->
+  <div class="sphere" id="sphere">
+  </div>
+
+  <p class="description">
+    Este é o <strong>AlwaysON</strong> - o seu agente de voz IA que atende chamadas, responde perguntas e agenda compromissos. Fale ou escreva para testar!
+  </p>
+
+  
+   <!-- START CALL BUTTON -->
+  <div id="start-call-section">
+    <button id="start-call-btn" class="btn">Iniciar Chamada</button>
+  </div>
+
+  <!-- ACTIVE CALL CONTROLS -->
+  <div id="active-call-section" style="display: none;">
+    <div class="call-controls">
+      <input type="text" style="display: none;" id="text-input" placeholder="Escreva a sua mensagem..." />
+
+      <div class="button-group">
+        <button id="send-btn" class="btn" style="display: none;">Enviar Texto</button>
+        <button id="talk-btn" class="btn">🎙 Falar</button>
+        <button id="end-call-btn" class="btn btn-end">Terminar Chamada</button>
+      </div>
+    </div>
+  </div>
+  
+
+
+  <div id="answer"></div>
+
+  <script type="module" src="{{ url_for('static', filename='demo/call_handle.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='demo/start_call.js') }}"></script>
+
+</body>
+
+</html>

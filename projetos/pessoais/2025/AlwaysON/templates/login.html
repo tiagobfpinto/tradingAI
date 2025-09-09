@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <meta charset="UTF-8">
+    <title>AlwaysOn - Login</title>
+    
+<style>
+:root {
+    --primary: #3B82F6;
+    --primary-dark: #2563EB;
+    --secondary: #0A0F2C;
+    --background: #111C44;
+    --white: #ffffff;
+    --border: #334155;
+}
+
+html {
+    font-size: 16px;
+}
+
+body {
+    background: var(--background);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+}
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.login-container {
+    background: var(--white);
+    border-radius: 12px;
+    box-shadow: 0 4px 24px rgba(29,161,242,0.08);
+    padding: 2.5rem 2rem;
+    width: 100%;
+    max-width: 370px;
+    border: 1px solid var(--border);
+    text-align: center;
+}
+
+.brand-logo {
+    width: 60px;
+    margin-bottom: 1rem;
+}
+
+.brand-title {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--primary);
+    margin-bottom: 0.5rem;
+}
+
+.brand-subtitle {
+    color: var(--secondary);
+    font-size: 1rem;
+    margin-bottom: 2rem;
+}
+
+.login-form input[type="text"],
+.login-form input[type="password"] {
+    width: 100%;
+    padding: 0.75rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 1rem;
+    background: var(--background);
+    color: var(--white);
+}
+
+.login-form input::placeholder {
+    color: #94A3B8;
+}
+
+.login-form button {
+    width: 100%;
+    padding: 0.75rem;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.login-form button:hover {
+    background: var(--primary-dark);
+}
+
+.login-footer {
+    margin-top: 1.5rem;
+    font-size: 0.95rem;
+    color: var(--secondary);
+}
+
+.login-footer a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+.login-footer a:hover {
+    text-decoration: underline;
+}
+.brand-logo {
+      width: 120px;
+      margin-bottom: 1.5rem;
+    }
+
+/* Responsive tweaks */
+@media (max-width: 400px) {
+    html {
+        font-size: 14px;
+    }
+
+    .login-container {
+        padding: 2rem 1rem;
+    }
+
+    .brand-title {
+        font-size: 1.5rem;
+    }
+}
+</style>
+
+</head>
+<body>
+    <div class="login-container">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="brand-logo">
+        
+        <div class="brand-subtitle">Faz login para gerir o teu assistente IA</div>
+        <form class="login-form" method="post">
+       
+            <input type="text" name="username" placeholder="Username" required autofocus autocomplete="username">
+            <input type="password" name="password" placeholder="Password" required autocomplete="current-password">
+
+            <button type="submit">Login</button>
+        </form>
+        <div class="login-footer">
+            Don't have an account? <a href="/register">Sign up</a>
+        </div>
+        
+    </div>
+</body>
+</html>
