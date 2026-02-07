@@ -31,6 +31,14 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def parse_bool(raw_value: Any, default: bool = False) -> bool:
+    if raw_value is None:
+        return default
+    if isinstance(raw_value, bool):
+        return raw_value
+    return str(raw_value).strip().lower() in {"1", "true", "yes", "y", "on"}
+
+
 def parse_interval(raw_value: Any) -> float:
     value = float(raw_value)
     if value < 1.0 or value > 86400.0:
@@ -69,6 +77,47 @@ def bot_loop(symbol: str, interval_sec: float, dry_run: bool):
         state["running"] = False
 
 
+def start_worker(symbol: str, interval_sec: float, dry_run: bool) -> tuple[bool, str]:
+    global worker_thread
+    symbol = str(symbol).strip().upper()
+    interval_sec = parse_interval(interval_sec)
+
+    with state_lock:
+        if state["running"]:
+            return False, "bot is already running"
+
+        state["running"] = True
+        state["symbol"] = symbol
+        state["interval_sec"] = interval_sec
+        state["dry_run"] = dry_run
+        state["started_at"] = now_iso()
+        state["last_error"] = None
+
+    stop_event.clear()
+    worker_thread = threading.Thread(
+        target=bot_loop,
+        args=(symbol, interval_sec, dry_run),
+        daemon=True,
+        name="bot-worker",
+    )
+    worker_thread.start()
+    return True, "bot started"
+
+
+def stop_worker(join_timeout_sec: float = 2.5) -> tuple[bool, str]:
+    global worker_thread
+    stop_event.set()
+
+    thread_ref = worker_thread
+    if thread_ref and thread_ref.is_alive():
+        thread_ref.join(timeout=join_timeout_sec)
+
+    with state_lock:
+        state["running"] = False
+
+    return True, "bot stopped"
+
+
 @app.after_request
 def add_cors_headers(resp):
     resp.headers["Access-Control-Allow-Origin"] = "*"
@@ -99,59 +148,33 @@ def get_status():
 
 @app.route("/bot/start", methods=["POST"])
 def start_bot():
-    global worker_thread
     payload = request.get_json(silent=True) or {}
 
     symbol = str(payload.get("symbol", bot.SYMBOL)).strip().upper()
-    dry_run = bool(payload.get("dry_run", bot.BOT_DRY_RUN))
+    dry_run = parse_bool(payload.get("dry_run", bot.BOT_DRY_RUN), default=bot.BOT_DRY_RUN)
     try:
         interval_sec = parse_interval(payload.get("interval_sec", bot.BOT_INTERVAL_SEC))
     except (TypeError, ValueError) as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
 
-    with state_lock:
-        if state["running"]:
-            return jsonify({"ok": False, "error": "bot is already running", "state": dict(state)}), 409
+    started, message = start_worker(symbol=symbol, interval_sec=interval_sec, dry_run=dry_run)
+    if not started:
+        return jsonify({"ok": False, "error": message, "state": snapshot_state()}), 409
 
-        state["running"] = True
-        state["symbol"] = symbol
-        state["interval_sec"] = interval_sec
-        state["dry_run"] = dry_run
-        state["started_at"] = now_iso()
-        state["last_error"] = None
-
-    stop_event.clear()
-    worker_thread = threading.Thread(
-        target=bot_loop,
-        args=(symbol, interval_sec, dry_run),
-        daemon=True,
-        name="bot-worker",
-    )
-    worker_thread.start()
-
-    return jsonify({"ok": True, "message": "bot started", "state": snapshot_state()})
+    return jsonify({"ok": True, "message": message, "state": snapshot_state()})
 
 
 @app.route("/bot/stop", methods=["POST"])
 def stop_bot():
-    global worker_thread
-    stop_event.set()
-
-    thread_ref = worker_thread
-    if thread_ref and thread_ref.is_alive():
-        thread_ref.join(timeout=2.5)
-
-    with state_lock:
-        state["running"] = False
-
-    return jsonify({"ok": True, "message": "bot stopped", "state": snapshot_state()})
+    _, message = stop_worker(join_timeout_sec=2.5)
+    return jsonify({"ok": True, "message": message, "state": snapshot_state()})
 
 
 @app.route("/bot/run-once", methods=["POST"])
 def run_once():
     payload = request.get_json(silent=True) or {}
     symbol = str(payload.get("symbol", state.get("symbol", bot.SYMBOL))).strip().upper()
-    dry_run = bool(payload.get("dry_run", state.get("dry_run", bot.BOT_DRY_RUN)))
+    dry_run = parse_bool(payload.get("dry_run", state.get("dry_run", bot.BOT_DRY_RUN)), default=bot.BOT_DRY_RUN)
 
     try:
         result = bot.run_once(symbol=symbol, dry_run=dry_run)
