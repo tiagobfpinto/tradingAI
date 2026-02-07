@@ -1,0 +1,4 @@
+alpaca-py
+flask
+pandas
+python-dotenv
